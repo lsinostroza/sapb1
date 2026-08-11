@@ -10,10 +10,9 @@ requests.packages.urllib3.disable_warnings()
 logger = configurar_logger()
 
 def conectar_service_layer():
-    """
-    Conecta al Service Layer de SAP B1 y retorna un objeto requests.Session activo.
-    """
-    sl_base = os.getenv("SL_BASE")  # Ej: https://endpoint-sl.sapenlanube.com:50000/b1s/v2
+    # Conecta al Service Layer de SAP B1 y retorna un objeto requests.Session activo.
+
+    sl_base = os.getenv("SL_BASE")  
     sl_user = os.getenv("SL_USER")
     sl_pass = os.getenv("SL_PASS")
     sl_company = os.getenv("SL_COMPANY")
@@ -35,5 +34,6 @@ def conectar_service_layer():
         raise RuntimeError(f"Error al conectar al Service Layer: {response.text}")  
 
     logger.info("Conexión exitosa al Service Layer de SAP B1.")
+
     return session
 
