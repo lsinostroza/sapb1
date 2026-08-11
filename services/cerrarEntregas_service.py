@@ -1,8 +1,8 @@
-import os
-import requests
+import os, requests
 from dotenv import load_dotenv
 from config.conn import get_connection
 from utils.logger import configurar_logger    
+# from config.service_layer import conectar_service_layer
 
 load_dotenv()
 requests.packages.urllib3.disable_warnings()
@@ -16,7 +16,7 @@ def conectar_service_layer():
     sl_base = os.getenv("SL_BASE")  # Ej: https://endpoint-sl.sapenlanube.com:50000/b1s/v2
     sl_user = os.getenv("SL_USER")
     sl_pass = os.getenv("SL_PASS")
-    sl_company = os.getenv("HANA_DATA")
+    sl_company = os.getenv("SL_COMPANY")
 
     login_url = f"{sl_base}/Login"
     payload = {
@@ -51,10 +51,12 @@ def cerrar_entregas():
         cursor = conn.cursor()
 
         query = """
-            SELECT "DOCENTRY"
-            FROM "CLPRDMAKITA"."MCL_CERRARENTREGAS"
+            SELECT "FOLIOENTREGA"
+            FROM "QAMAKITA"."MCL_TMP_ENTREGASCERRAR2"
             WHERE "ESTADO" = 'PENDIENTE'
             """
+        # "MCL_CERRARENTREGAS"
+        
         cursor.execute(query)
         entregas_procesar = [row[0] for row in cursor.fetchall()]
 
@@ -75,29 +77,70 @@ def cerrar_entregas():
                 # Para acciones como /Close en Service Layer, se envía un POST con body vacío o {}
                 close_response = session.post(close_url, json={}, timeout=60)
 
-                if close_response.status_code in (200, 204):
-                    logger.info(f"Entrega {doc_entry} cerrada correctamente.")
-                    
-                    # Actualizar estado en la BD HANA si aplica
-                    cursor.execute(
-                        'UPDATE "CLPRDMAKITA"."MCL_CERRARENTREGAS" SET "ESTADO" = 'PROCESADO' WHERE "DOCENTRY" = {doc_entry})
-                    
-
+                if close_response.status_code in (200, 201, 204):
+                    update_sql = """
+                        UPDATE "QAMAKITA"."MCL_TMP_ENTREGASCERRAR2"
+                        SET "ESTADO" = 'PROCESADO'
+                        WHERE "DOCENTRY" = ?
+                        """
+                    cursor.execute(update_sql, (doc_entry,))
                     conn.commit()
                     procesados += 1
+                    relogins_consecutivos_fallidos = 0
+
+                    logger.info(f"Entrega {doc_entry} cerrada exitosamente.")
+
                 else:
-                    logger.error(f"Error al cerrar entrega {doc_entry}: {close_response.status_code} - {close_response.text}")
+
+                    try:
+                        error_data = close_response.json()
+                        mensaje_error = (
+                            error_data.get("error", {})
+                            .get("message", {})
+                            .get("value", close_response.text)
+                        )
+                    except Exception:
+                        mensaje_error = close_response.text
+
+                    update_sql = """
+                        UPDATE "QAMAKITA"."MCL_TMP_ENTREGASCERRAR2" 
+                        SET "ESTADO" = ?
+                        WHERE "DOCENTRY" = ?
+                        """
+                    mensaje_db = f"ERROR: {mensaje_error[:180]}"
+
+                    cursor.execute(update_sql, (mensaje_db, doc_entry))
+                    conn.commit()
                     errores += 1
+                    
+                    logger.error(
+                        f"Error HTTP {close_response.status_code} en "
+                        f"DocEntry {doc_entry}: {mensaje_error}"
+                    )
 
             except Exception as e:
-                logger.error(f"Excepción al procesar DocEntry {doc_entry}: {str(e)}")
+                mensaje_error = str(e)
+                update_sql = """
+                    UPDATE "QAMAKITA"."MCL_TMP_ENTREGASCERRAR2"
+                    SET "ESTADO" = ?
+                    WHERE "DOCENTRY" = ?
+                    """
+                mensaje_db = f"EXCEPCION: {mensaje_error[:180]}"
+
+                cursor.execute(update_sql, mensaje_db, doc_entry)  
+                conn.commit()
                 errores += 1
 
+                logger.info(f"Excepción al procesar DocEntry {doc_entry}: {mensaje_error}")
+
+        logger.info (f"Proceso finalizado. Éxitos: {procesados}, Errores: {errores}")
         return f"Proceso finalizado. Éxitos: {procesados}, Errores: {errores}"
 
     except Exception as e:
         logger.error(f"Error general en cerrar_entregas: {str(e)}")
+
         raise
+
     finally:
         if cursor:
             cursor.close()
