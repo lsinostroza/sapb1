@@ -2,15 +2,12 @@ import os, requests
 from dotenv import load_dotenv
 from config.conn import get_connection
 from utils.logger import configurar_logger    
-#from config.service_layer import conectar_service_layer
 from config.connSL import obtener_session_sap
-
 
 load_dotenv()
 requests.packages.urllib3.disable_warnings()
 
 logger = configurar_logger()
-
 
 def cerrar_entregas():
     conn = None
@@ -25,11 +22,10 @@ def cerrar_entregas():
         cursor = conn.cursor()
 
         query = """
-            SELECT "FOLIOENTREGA"
-            FROM "QAMAKITA"."MCL_TMP_ENTREGASCERRAR2"
+            SELECT "DOCENTRY"
+            FROM "CLPRDMAKITA"."MCL_CERRARENTREGAS"
             WHERE "ESTADO" = 'PENDIENTE'
             """
-        # "MCL_CERRARENTREGAS"
         
         cursor.execute(query)
         entregas_procesar = [row[0] for row in cursor.fetchall()]
@@ -39,7 +35,7 @@ def cerrar_entregas():
 
         # 2. Conectar al Service Layer (obtenemos el objeto session)
         sl_base = os.getenv("SL_BASE")
-        session = obtener_session_sap() #conectar_service_layer()
+        session = obtener_session_sap() 
 
         for doc_entry in entregas_procesar:
             logger.info(f"Procesando cierre para DocEntry: {doc_entry}")
@@ -53,14 +49,13 @@ def cerrar_entregas():
 
                 if close_response.status_code in (200, 201, 204):
                     update_sql = """
-                        UPDATE "QAMAKITA"."MCL_TMP_ENTREGASCERRAR2"
+                        UPDATE "CLPRDMAKITA"."MCL_CERRARENTREGAS"
                         SET "ESTADO" = 'PROCESADO'
-                        WHERE "FOLIOENTREGA" = ?
+                        WHERE "DOCENTRY" = ?
                         """
                     cursor.execute(update_sql, (doc_entry,))
                     conn.commit()
                     procesados += 1
-                    relogins_consecutivos_fallidos = 0
 
                     logger.info(f"Entrega {doc_entry} cerrada exitosamente.")
 
@@ -77,9 +72,9 @@ def cerrar_entregas():
                         mensaje_error = close_response.text
 
                     update_sql = """
-                        UPDATE "QAMAKITA"."MCL_TMP_ENTREGASCERRAR2" 
+                        UPDATE "CLPRDMAKITA"."MCL_CERRARENTREGAS" 
                         SET "ESTADO" = ?
-                        WHERE "FOLIOENTREGA" = ?
+                        WHERE "DOCENTRY" = ?
                         """
                     mensaje_db = f"ERROR: {mensaje_error[:180]}"
 
@@ -95,9 +90,9 @@ def cerrar_entregas():
             except Exception as e:
                 mensaje_error = str(e)
                 update_sql = """
-                    UPDATE "QAMAKITA"."MCL_TMP_ENTREGASCERRAR2"
+                    UPDATE "CLPRDMAKITA"."MCL_CERRARENTREGAS"
                     SET "ESTADO" = ?
-                    WHERE "FOLIOENTREGA" = ?
+                    WHERE "DOCENTRY" = ?
                     """
                 mensaje_db = f"EXCEPCION: {mensaje_error[:180]}"
 
