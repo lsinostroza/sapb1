@@ -45,17 +45,17 @@ if __name__ == '__main__':
     expose_tracebacks = os.getenv("WAITRESS_EXPOSE_TRACEBACKS", "false").lower() == "true"
 
     # Identificador de servidor (opcional)
-    ident = os.getenv("WAITRESS_IDENT", "ventas-api")
+    ident = os.getenv("WAITRESS_IDENT", "Procesos SAP B1")
 
     logger.info(
-        f"Iniciando API Ventas con Waitress en {host}:{port} | "
+        f"Iniciando API Procesos SAP B1 con Waitress en {host}:{port} | "
         f"threads={threads} conn_limit={connection_limit} backlog={backlog} "
         f"timeout={channel_timeout}s ident={ident}"
     )
 
     serve(
         app,
-        host=host,
+        host= "localhost", #host,
         port=port,
         threads=threads,
         connection_limit=connection_limit,

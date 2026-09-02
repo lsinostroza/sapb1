@@ -1,6 +1,6 @@
 import os, requests
 from dotenv import load_dotenv
-from config.conn import get_connection
+from config.connSQL import get_connectionSQL
 from utils.logger import configurar_logger    
 from config.connSL import obtener_session_sap
 
@@ -18,13 +18,13 @@ def cerrar_entregas():
 
     try:
         # 1. Conectar a la BD HANA
-        conn = get_connection()
+        conn = get_connectionSQL()
         cursor = conn.cursor()
 
         query = """
-            SELECT "DOCENTRY"
-            FROM "CLPRDMAKITA"."MCL_CERRARENTREGAS"
-            WHERE "ESTADO" = 'PENDIENTE'
+            SELECT DocEntry
+            FROM SAP.dbo.CerrarEntregasSAP
+            WHERE ESTADO = 'PENDIENTE' 
             """
         
         cursor.execute(query)
@@ -49,9 +49,9 @@ def cerrar_entregas():
 
                 if close_response.status_code in (200, 201, 204):
                     update_sql = """
-                        UPDATE "CLPRDMAKITA"."MCL_CERRARENTREGAS"
-                        SET "ESTADO" = 'PROCESADO'
-                        WHERE "DOCENTRY" = ?
+                        UPDATE SAP.dbo.CerrarEntregasSAP
+                        SET ESTADO = 'PROCESADO', FechaProceso = GETDATE()
+                        WHERE DOCENTRY = ?
                         """
                     cursor.execute(update_sql, (doc_entry,))
                     conn.commit()
@@ -62,21 +62,30 @@ def cerrar_entregas():
                 else:
 
                     try:
-                        error_data = close_response.json()
-                        mensaje_error = (
-                            error_data.get("error", {})
-                            .get("message", {})
-                            .get("value", close_response.text)
-                        )
-                    except Exception:
-                        mensaje_error = close_response.text
 
-                    update_sql = """
-                        UPDATE "CLPRDMAKITA"."MCL_CERRARENTREGAS" 
-                        SET "ESTADO" = ?
-                        WHERE "DOCENTRY" = ?
-                        """
-                    mensaje_db = f"ERROR: {mensaje_error[:180]}"
+                        error_data = close_response.json()
+
+                        error_info = error_data.get("error", {})
+                        error_code = error_info.get("code", "")
+                        message_info = error_info.get("message", {})
+
+                        error_value = (
+                            message_info.get("value", "")
+                            if isinstance(message_info, dict)
+                            else str(message_info)
+                        )
+
+                        mensaje_db = f"Codigo:{error_code} | {error_value}"
+
+                    except Exception:
+                        mensaje_db = f"ERROR_RESPONSE: {close_response.text}"
+
+                        update_sql = """
+                            UPDATE SAP.dbo.CerrarEntregasSAP 
+                            SET ESTADO = ? , FechaProceso = GETDATE()
+                            WHERE DocEntry = ?
+                            """
+                        mensaje_db = mensaje_db[:1000]
 
                     cursor.execute(update_sql, (mensaje_db, doc_entry))
                     conn.commit()
@@ -90,13 +99,13 @@ def cerrar_entregas():
             except Exception as e:
                 mensaje_error = str(e)
                 update_sql = """
-                    UPDATE "CLPRDMAKITA"."MCL_CERRARENTREGAS"
-                    SET "ESTADO" = ?
-                    WHERE "DOCENTRY" = ?
+                    UPDATE SAP.dbo.CerrarEntregasSAP
+                    SET ESTADO = ? , FechaProceso = GETDATE() 
+                    WHERE DocEntry = ?
                     """
-                mensaje_db = f"EXCEPCION: {mensaje_error[:180]}"
+                mensaje_db = f"EXCEPCION: Al procesar la Entrega con el DocEntry Numero {doc_entry}"
 
-                cursor.execute(update_sql, mensaje_db, doc_entry)  
+                cursor.execute(update_sql, (mensaje_db, doc_entry))  
                 conn.commit()
                 errores += 1
 
