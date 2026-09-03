@@ -2,6 +2,7 @@ from flask import Flask, request, jsonify, g
 from flask_cors import CORS
 from dotenv import load_dotenv
 from routes.cerrarEntregas_routes import cerrar_entregas_bp 
+from routes.cerrarOfertas_routes import cerrar_ofertas_bp
 
 #from routes.ventas_route import ventas_bp
 # from routes.numeroslpn_route import numeroslpn_bp
@@ -27,6 +28,7 @@ def create_app ():
 
     # Registrar blueprint
     app.register_blueprint(cerrar_entregas_bp, url_prefix="/api")
+    app.register_blueprint(cerrar_ofertas_bp, url_prefix="/api")
     # app.register_blueprint(ventas_bp, url_prefix="/api")
     # app.register_blueprint(totalventas_bp, url_prefix="/api")
 
