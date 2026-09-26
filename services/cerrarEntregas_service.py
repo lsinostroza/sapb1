@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 from config.connSQL import get_connectionSQL
 from utils.logger import configurar_logger    
 from config.connSL import obtener_session_sap
+from services.entregasProcesadas_service import insertar_entregas_procesadas
 
 load_dotenv()
 requests.packages.urllib3.disable_warnings()
@@ -111,13 +112,18 @@ def cerrar_entregas():
 
                 logger.info(f"Excepción al procesar DocEntry {doc_entry}: {mensaje_error}")
 
+
+        #Llamada a función que inserta datos procesados en SAP B1
+        insertar_entregas_procesadas()
+
+
         logger.info (f"Proceso finalizado. Éxitos: {procesados}, Errores: {errores}")
         return f"Proceso finalizado. Éxitos: {procesados}, Errores: {errores}"
 
     except Exception as e:
         logger.error(f"Error general en cerrar_entregas: {str(e)}")
-
-        raise
+        raise Exception(f"Error general en cerrar_entregas: {str(e)}")
+        
 
     finally:
         if cursor:

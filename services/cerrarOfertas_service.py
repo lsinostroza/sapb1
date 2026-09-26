@@ -22,10 +22,20 @@ def cerrar_ofertas():
         cursor = conn.cursor()
 
         query = """
-            SELECT DocEntry
-            FROM SAP.dbo.CerrarOfertasSAP
-            WHERE ESTADO = 'PENDIENTE' 
-            """
+                Select * from openquery(SAPHANA,
+                    'Select Distinct t0."DocEntry", t0."DocNum" as "Oferta", t0."DocDate" as "FechaOferta", T0."DocStatus", T0."CANCELED", t0."NumAtCard" as "OCOferta", t0."U_TipoDoc" as "TipoDocOF" 
+                    , t3."DocEntry" as "IdOV", t3."DocNum" as "OrdenVenta", t3."DocDate", t3."CardCode" as "FechaOV", t3."CardName", t3."NumAtCard", t3."U_TipoDoc" as "TipoDocumento"
+                    From "CLPRDMAKITA"."OQUT" T0
+                    LEFT JOIN "CLPRDMAKITA"."QUT1" T1 on t1."DocEntry" = t0."DocEntry"
+                    LEFT JOIN "CLPRDMAKITA"."RDR1" T2 on t2."BaseEntry" = t1."DocEntry"
+                    LEFT JOIN "CLPRDMAKITA"."ORDR" T3 on t3."DocEntry" = t2."DocEntry"
+                    WHERE (YEAR(t0."DocDate")*12 + MONTH(t0."DocDate")) <= (YEAR(LAST_DAY(ADD_MONTHS(current_date,-2)))*12 + MONTH(LAST_DAY(ADD_MONTHS(current_date, -2))))
+                    and t0."DocStatus" = ''O''
+                    and substring(t0."U_TipoDoc",1,5) NOT IN (''VENTA'',''ORDEN'', ''GARAN'',''SINIE'',''OT GA'')
+                    Order by 2
+                    '
+                )
+                """
         
         cursor.execute(query)
         ofertas_procesar = [row[0] for row in cursor.fetchall()]
@@ -48,13 +58,14 @@ def cerrar_ofertas():
                 close_response = session.post(close_url, json={}, timeout=60)
 
                 if close_response.status_code in (200, 201, 204):
-                    update_sql = """
-                        UPDATE SAP.dbo.CerrarOfertasSAP
-                        SET ESTADO = 'PROCESADO', FechaProceso = GETDATE()
-                        WHERE DOCENTRY = ?
-                        """
-                    cursor.execute(update_sql, (doc_entry,))
-                    conn.commit()
+                    # update_sql = """
+                    #     UPDATE SAP.dbo.CerrarOfertasSAP
+                    #     SET ESTADO = 'PROCESADO', FechaProceso = GETDATE()
+                    #     WHERE DOCENTRY = ?
+                    #     """
+                    # cursor.execute(update_sql, (doc_entry,))
+                    # conn.commit()
+                    
                     procesados += 1
 
                     logger.info(f"Oferta {doc_entry} cerrada exitosamente.")
