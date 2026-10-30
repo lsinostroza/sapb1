@@ -31,7 +31,7 @@ def cerrar_ordenventa_SodimacImperial():
                 LEFT JOIN "CLPRDMAKITA"."OCRD" T4 on t4."CardCode" = t3."CardCode"  
                 Where t3."CANCELED" = 'N' and t3."DocStatus" in ('O','C') 
                 and t0."DocStatus" = 'O' and t0."CANCELED" = 'N' and t0."U_TipoDoc" = 'VENTAS'
-                and t0."DocDate" <= ADD_DAYS(current_date, -8) 
+                and t0."DocDueDate" <= ADD_DAYS(current_date, -3) 
                 and t4."GroupCode" = 106
                 and t0."CardCode" in ('C96792430-XD', 'C76821330-XD') -- XD Sodimac - Imperial
                 Order by 3 desc
