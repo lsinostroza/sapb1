@@ -26,17 +26,19 @@ def cerrar_ordenventa_EasyConstrumart():
 
         query = """
                     Select * from openquery(SAPHANA,
-                    'Select Distinct t0."DocEntry", t0."DocNum" as "OrdenVenta", t0."DocDate", t0."DocStatus", t0."CardCode", t0."CardName", t0."U_TipoDoc"
-                    From "CLPRDMAKITA"."ORDR" T0
-                    LEFT JOIN "CLPRDMAKITA"."RDR1" T1 on t1."DocEntry" = t0."DocEntry"
-                    LEFT JOIN "CLPRDMAKITA"."DLN1" T2 on t2."BaseEntry" = t1."DocEntry"
-                    LEFT JOIN "CLPRDMAKITA"."ODLN" T3 on t3."DocEntry" = t2."DocEntry"
-                    LEFT JOIN "CLPRDMAKITA"."OCRD" T4 on t4."CardCode" = t3."CardCode" 
-                    Where t3."CANCELED" = ''N'' and t3."DocStatus" in (''O'',''C'')
-                    and t0."DocStatus" = ''O'' and t0."CANCELED" = ''N'' and t0."U_TipoDoc" = ''VENTAS''
-                    and t0."DocDate" <= ADD_DAYS(current_date, -15) 
+                    'Select Distinct t0."DocEntry", t0."DocNum" as "OrdenVenta", t0."DocDate", t0."DocStatus"
+                    , t0."CardCode", t0."CardName", t0."U_TipoDoc", t3."CANCELED", t3."U_GeneraDTE", t3."FolioNum"
+                    From "CLPRDMAKITA"."ORDR" T0 
+                    LEFT JOIN "CLPRDMAKITA"."RDR1" T1 on t1."DocEntry" = t0."DocEntry" 
+                    LEFT JOIN "CLPRDMAKITA"."DLN1" T2 on t2."BaseEntry" = t1."DocEntry" 
+                    LEFT JOIN "CLPRDMAKITA"."ODLN" T3 on t3."DocEntry" = t2."DocEntry" 
+                    LEFT JOIN "CLPRDMAKITA"."OCRD" T4 on t4."CardCode" = t3."CardCode"  
+                    Where t3."CANCELED" = ''N'' and t3."DocStatus" in (''O'',''C'') 
+                    and t0."DocStatus" = ''O'' --and t0."CANCELED" = ''N'' 
+                    and t0."U_TipoDoc" = ''VENTAS''
+                    and t3."DocDate" <= ADD_DAYS(current_date, -6) 
                     and t4."GroupCode" = 106
-                    and t0."CardCode" in (''C76568660-1'', ''C96511460-2'') 
+                    and t0."CardCode" in (''C76568660-1'', ''C96511460-2'') -- EASY - CONSTRUMART
                     Order by 3 desc
                     ')
                 """

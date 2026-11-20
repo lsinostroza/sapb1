@@ -18,7 +18,7 @@ def cerrar_entregas():
     errores = 0
 
     try:
-        # 1. Conectar a la BD HANA
+        # 1. Conectar a la BD con datos HANA
         conn = get_connectionSQL()
         cursor = conn.cursor()
 

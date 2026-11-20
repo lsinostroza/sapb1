@@ -23,18 +23,20 @@ def cerrar_ordenventa_SodimacImperial():
         
         query = """
                 Select Distinct t0."DocEntry", t0."DocNum" as "OrdenVenta", t0."DocDate", t0."DocStatus"
-                , t0."CardCode", t0."CardName", t0."U_TipoDoc"
+                , t0."CardCode", t0."CardName", t0."U_TipoDoc", t3."CANCELED", t3."U_GeneraDTE", t3."FolioNum"
                 From "CLPRDMAKITA"."ORDR" T0 
                 LEFT JOIN "CLPRDMAKITA"."RDR1" T1 on t1."DocEntry" = t0."DocEntry" 
                 LEFT JOIN "CLPRDMAKITA"."DLN1" T2 on t2."BaseEntry" = t1."DocEntry" 
                 LEFT JOIN "CLPRDMAKITA"."ODLN" T3 on t3."DocEntry" = t2."DocEntry" 
                 LEFT JOIN "CLPRDMAKITA"."OCRD" T4 on t4."CardCode" = t3."CardCode"  
                 Where t3."CANCELED" = 'N' and t3."DocStatus" in ('O','C') 
-                and t0."DocStatus" = 'O' and t0."CANCELED" = 'N' and t0."U_TipoDoc" = 'VENTAS'
-                and t0."DocDueDate" <= ADD_DAYS(current_date, -3) 
+                and t0."DocStatus" = 'O' --and t0."CANCELED" = 'N' 
+                and t0."U_TipoDoc" = 'VENTAS'
+                and t3."DocDate" <= ADD_DAYS(current_date, -2) 
                 and t4."GroupCode" = 106
                 and t0."CardCode" in ('C96792430-XD', 'C76821330-XD') -- XD Sodimac - Imperial
                 Order by 3 desc
+
                 """
         
         cursor.execute(query)
