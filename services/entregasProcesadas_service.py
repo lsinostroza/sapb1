@@ -11,14 +11,7 @@ def insertar_entregas_procesadas():
         conn = get_connectionSQL()
         cursor = conn.cursor()
 
-        insert_sql = """
-                    INSERT INTO OPENQUERY(SAPHANA, 'SELECT "DOCENTRY", "ENTREGA", "DOCDATE", "DOCSTATUS", "CANCELED", "OCENTREGA", "IDORD", "ORDENVENTA"
-                    , "FECHAOV", "TIPODOCUMENTO", "CARDCODE", "CARDNAME", "NUMATCARD", "ESTADO", "FECHAPROCESO" FROM "CLPRDMAKITA"."MCL_CERRARENTREGAS" ')
-                        SELECT DocEntry, Entrega, DocDate, DocStatus, CANCELED, OCEntrega, IdOrd, OrdenVenta, 
-                        FechaOV, TipoDocumento, CardCode, CardName, NumAtCard, ESTADO, FechaProceso
-                        FROM SAP.dbo.CerrarEntregasSAP
-                        Where Estado <> 'PENDIENTE' and FechaProceso >= convert(varchar,getdate(),105) 
-                    """
+        insert_sql = """ EXEC SAP.dbo.SP_InsertarEntregasCerradas """
 
         cursor.execute(insert_sql)
         conn.commit()
