@@ -1,5 +1,5 @@
 from werkzeug.middleware.proxy_fix import ProxyFix
-from flask import Flask, app, request, jsonify, g
+from flask import Flask, request, jsonify, g
 from flask_cors import CORS
 from dotenv import load_dotenv
 from routes.cerrarEntregas_routes import cerrar_entregas_bp 
@@ -114,12 +114,13 @@ def create_app ():
 
     return app    
 
+app = create_app()
+
 if __name__ == '__main__':
     debug = os.getenv("APP_DEBUG", "False") == "True"
     port = int(os.getenv("APP_PORT", 5006))
     host = os.getenv("IP_SERVER") or '0.0.0.0'
     
-    app = create_app()
     app.run(host=host, debug=debug, port=port)
 
     
