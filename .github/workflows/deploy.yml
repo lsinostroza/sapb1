@@ -1,0 +1,39 @@
+name: Deploy SAPB1 API a Ubuntu Server
+
+on:
+  push:
+    branches:
+      - main  # Se ejecuta cada vez que haces push a la rama main
+
+jobs:
+  deploy:
+    runs-on: self-hosted  # Ejecuta directamente en tu servidor Ubuntu
+
+    steps:
+      - name: Actualizar código desde Git
+        working-directory: /opt/apis/sapb1
+        run: |
+          git fetch origin main
+          git reset --hard origin/main
+
+      - name: Verificar cambios e instalar dependencias Python
+        working-directory: /opt/apis/sapb1
+        run: |
+          HASH_FILE="venv/.requirements.sha256"
+          CURRENT_HASH=$(sha256sum requirements.txt | awk '{print $1}')
+          STORED_HASH=$(cat "$HASH_FILE" 2>/dev/null || echo "")
+
+          if [ "$CURRENT_HASH" != "$STORED_HASH" ]; then
+            echo "Cambios detectados en requirements.txt. Instalando dependencias nuevas..."
+            source venv/bin/activate
+            pip install -r requirements.txt
+            echo "$CURRENT_HASH" > "$HASH_FILE"
+          else
+            echo "Sin cambios en requirements.txt. Omitiendo instalación."
+          fi
+
+      - name: Reiniciar servicio en Ubuntu
+        run: |
+          sudo systemctl restart api-sapb1.service
+          sudo systemctl is-active --quiet api-sapb1.service
+          
