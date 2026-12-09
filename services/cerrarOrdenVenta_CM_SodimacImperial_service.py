@@ -120,3 +120,4 @@ def cerrar_ordenventa_SodimacImperial():
         if conn:
             conn.close()
 
+#prueba de la función
